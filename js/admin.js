@@ -84,18 +84,22 @@ var ADMIN = (function () {
       '<h1>Analytics</h1><p class="muted">All figures are computed live from this demo database.</p>' +
       '<div class="panel-grid">' + bars('Requests by service', bySvc) + bars('Requests by status', bySt) + bars('Projects by category', byCat) + '</div>');
   }
+  /* One row builder used by both the initial render and the live search filter,
+     so the two can never drift apart again. */
+  function customerRow(c) {
+    return '<tr><td>' + c.id + '</td><td><b>' + E(c.name) + '</b></td><td>' + E(c.email) + '</td><td>' + E(c.company || '—') + '</td>' +
+      '<td><span class="badge b-mute">' + E(c.role) + '</span></td><td>' + UI.badge(c.status) + '</td>' +
+      '<td class="row-actions">' + (c.role === 'admin' ? '' :
+        '<button class="icon-btn" data-toggle="' + c.id + '" title="' + (c.status === 'Active' ? 'Deactivate' : 'Activate') + '">' +
+        I(c.status === 'Active' ? 'x' : 'check') + '</button>') + '</td></tr>';
+  }
   function customers(page) {
     var res = DB.list('customers', { q: '', search: ['name', 'email', 'company'], sort: 'id', dir: 'asc', page: page || 1, perPage: 8 });
     return render('Customers',
       '<div class="list-head"><h1>Customers</h1></div>' +
       '<div class="toolbar"><div class="field"><label for="cust-q">Search</label><input id="cust-q" type="search" placeholder="Name, email or company"></div></div>' +
       (res.rows.length ? '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Company</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
-        res.rows.map(function (c) {
-          return '<tr><td>' + c.id + '</td><td><b>' + E(c.name) + '</b></td><td>' + E(c.email) + '</td><td>' + E(c.company || '—') + '</td>' +
-            '<td>' + UI.badge(c.role === 'admin' ? 'Active' : 'Open').replace('Open', c.role) + '</td><td>' + UI.badge(c.status) + '</td>' +
-            '<td class="row-actions">' + (c.role === 'admin' ? '' :
-              '<button class="icon-btn" data-toggle="' + c.id + '" title="' + (c.status === 'Active' ? 'Deactivate' : 'Activate') + '">' + I(c.status === 'Active' ? 'x' : 'check') + '</button>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' + UI.pager(res, function () {}) : UI.empty('No customers', 'No accounts match this search.'));
+        res.rows.map(customerRow).join('') + '</tbody></table></div>' + UI.pager(res, function () {}) : UI.empty('No customers', 'No accounts match this search.')));
   }
   function bindCustomers() {
     var q = document.getElementById('cust-q');
@@ -104,11 +108,7 @@ var ADMIN = (function () {
       var res = DB.list('customers', { q: q.value, search: ['name', 'email', 'company'], sort: 'id', dir: 'asc', perPage: 8 });
       var body = document.querySelector('.table-wrap tbody');
       if (!body) return;
-      body.innerHTML = res.rows.map(function (c) {
-        return '<tr><td>' + c.id + '</td><td><b>' + E(c.name) + '</b></td><td>' + E(c.email) + '</td><td>' + E(c.company || '—') + '</td>' +
-          '<td><span class="badge b-mute">' + E(c.role) + '</span></td><td>' + UI.badge(c.status) + '</td>' +
-          '<td class="row-actions">' + (c.role === 'admin' ? '' : '<button class="icon-btn" data-toggle="' + c.id + '">' + I(c.status === 'Active' ? 'x' : 'check') + '</button>') + '</td></tr>';
-      }).join('');
+      body.innerHTML = res.rows.map(customerRow).join('');
       bindToggles();
     };
     bindToggles();
